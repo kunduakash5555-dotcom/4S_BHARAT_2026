@@ -1783,6 +1783,19 @@ input[type=range] {
 }
 
 /* ===== Citizen Card (uses your existing :root variables) ===== */
+.cc-photo{display:flex;align-items:center;gap:.6rem;min-width:0;text-align:left}
+.cc-photo-prev,.cc-avatar{overflow:hidden}
+.cc-photo-prev{width:52px;height:52px;border-radius:50%;border:2px solid var(--primary);display:grid;place-items:center;font-size:1.5rem;flex-shrink:0}
+.cc-photo-prev img,.cc-avatar img{width:100%;height:100%;object-fit:cover}
+.cc-photo-pick{position:relative;cursor:pointer;padding:.45rem .8rem;border:1px dashed var(--primary);border-radius:12px;font-size:.85rem}
+.cc-photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.cc-photo-pick:focus-within{outline:3px solid var(--accent)}
+#ccPhotoDel{border:none;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.8rem}
+#ccPhotoDel[hidden]{display:none}
+.cc-qrbox{margin:auto;border:none;border-radius:18px;padding:1rem;width:min(94vw,560px);max-height:96vh;text-align:center;background:#fff;color:#14231c}
+.cc-qrbox::backdrop{background:rgba(0,0,0,.8)}
+.cc-qrbox canvas{width:min(100%,70vh);height:auto;aspect-ratio:1}
+.cc-qrbox p{font-size:.85rem;margin:.4rem 0 .8rem}
 .cc-grid {
   display: grid;
   grid-template-columns: 1fr 1.1fr;
@@ -3725,7 +3738,7 @@ input[type=range] {
               <div class="cc-card" id="ccCard" tabindex="0" role="button" aria-label="Flip citizen card">
                 <div class="cc-face cc-front">
                   <div class="cc-shine"></div>
-                  <div class="cc-top"><b>BHARAT CITIZEN CARD</b><span>🇮🇳</span></div>
+                  <div class="cc-top"><b>BHARAT CITIZEN CARD · DEMO</b><span>🇮🇳</span></div>
                   <div class="cc-body">
                     <div class="cc-avatar" id="ccAvatar">👤</div>
                     <div>
@@ -3749,9 +3762,21 @@ input[type=range] {
               <button class="btn ghost" id="ccFlip">⟳ Flip</button>
               <button class="btn ghost" id="ccFreeze">🧊 Freeze Card</button>
               <button class="btn ghost" id="ccPrint">🖨 Print</button>
+              <button class="btn ghost" id="ccBig">🔍 Enlarge QR</button>
             </div>
+            <dialog class="cc-qrbox" id="ccQrBox">
+              <canvas id="ccQrBig" width="900" height="900" aria-label="Large demo QR"></canvas>
+              <p>Scan with a phone camera. The phone gets the card details and a small copy of the photo.</p>
+              <form method="dialog"><button class="btn primary">Close</button></form>
+            </dialog>
             <form class="cc-form" id="ccForm" autocomplete="off">
-              <input id="fName" placeholder="Full name" required aria-label="Full name">
+              <input id="fName" placeholder="Full name" required aria-label="Full name" maxlength="40">
+              <div class="cc-photo">
+                <div class="cc-photo-prev" id="ccPrev" aria-hidden="true">👤</div>
+                <label class="cc-photo-pick">📷 <span id="ccPhotoLbl">Add photo</span>
+                  <input id="fPhoto" type="file" accept="image/*" aria-label="Cardholder photo"></label>
+                <button type="button" id="ccPhotoDel" hidden>Remove</button>
+              </div>
               <input id="fDob" type="date" required aria-label="Date of birth">
               <select id="fBlood" aria-label="Blood group">
                 <option>O+</option>
@@ -3763,7 +3788,7 @@ input[type=range] {
                 <option>B-</option>
                 <option>AB-</option>
               </select>
-              <input id="fDist" placeholder="District" aria-label="District">
+              <input id="fDist" maxlength="30" placeholder="District" aria-label="District">
               <button class="btn primary" type="submit">Generate Card</button>
             </form>
             <p class="muted" id="ccMsg" aria-live="polite"></p>
@@ -4983,6 +5008,66 @@ observeReveal();
   const maskNo = (n) => n ? n.replace(/\d(?=.{0,5}$)/g, '*').replace(/(\d{4})-(\d{4})/, '****-****') : '4S-****-****-****';
   let unlocked = false, unlockTimer;
 
+  /* ---------- Cardholder photo (kept in this browser; a tiny copy travels in the QR) ---------- */
+  const PHOTO_KEY = '4s:photo';
+  let photo = null;
+  try { photo = JSON.parse(localStorage.getItem(PHOTO_KEY)); } catch {}
+  function renderPhoto() {
+    ['#ccAvatar', '#ccPrev'].forEach((sel) => {
+      if (!photo) { q(sel).textContent = '👤'; return; }
+      const img = new Image(); img.src = photo.full; img.alt = sel === '#ccAvatar' ? 'Cardholder photo' : '';
+      q(sel).replaceChildren(img);
+    });
+    q('#ccPhotoDel').hidden = !photo;
+    q('#ccPhotoLbl').textContent = photo ? 'Change photo' : 'Add photo';
+  }
+  // Centre-crop to a square (slightly above centre, where faces usually are)
+  function square(img, size, type, quality) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const x = c.getContext('2d'), side = Math.min(img.naturalWidth, img.naturalHeight);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+    x.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.3, side, side, 0, 0, size, size);
+    return c.toDataURL(type, quality);
+  }
+  // Largest thumbnail that keeps the QR scannable (about 800 bytes)
+  function thumbnail(img) {
+    const webp = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+    const type = webp ? 'image/webp' : 'image/jpeg';
+    for (const size of [72, 64, 56, 48, 40, 32]) for (const quality of [0.6, 0.45, 0.3, 0.2]) {
+      const data = square(img, size, type, quality).split(',')[1];
+      if (data.length <= 960) return { t: webp ? 'w' : 'j', d: data.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+    }
+    return { t: '', d: '' };
+  }
+  q('#fPhoto').addEventListener('change', (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const full = square(img, 320, 'image/jpeg', 0.85);
+      photo = { id: hash(full).toString(36), full, thumb: thumbnail(img) };
+      URL.revokeObjectURL(url);
+      let note = 'Photo added. QR updated.';
+      try { localStorage.setItem(PHOTO_KEY, JSON.stringify(photo)); }
+      catch { note = 'Photo added, but this browser could not save it. It will be lost on reload.'; }
+      renderPhoto(); drawQR(); q('#ccMsg').textContent = note; log('Cardholder photo updated');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); q('#ccMsg').textContent = 'That file could not be read. Please choose a JPG, PNG or WebP image.'; };
+    img.src = url;
+  });
+  q('#ccPhotoDel').onclick = () => {
+    photo = null; try { localStorage.removeItem(PHOTO_KEY); } catch {}
+    renderPhoto(); drawQR(); q('#ccMsg').textContent = 'Photo removed. QR updated.'; log('Cardholder photo removed');
+  };
+  // Every form field updates the card, its number and the QR as you type
+  const readForm = () => {
+    const p = { name: q('#fName').value.trim() || 'Sample Citizen', dob: q('#fDob').value, blood: q('#fBlood').value, dist: q('#fDist').value.trim() || 'District' };
+    p.no = mk(p); return p;
+  };
+  ['#fName', '#fDob', '#fBlood', '#fDist'].forEach((sel) => q(sel).addEventListener('input', () => {
+    S.profile = readForm(); save(); renderCard(); drawQR();
+  }));
+
   function renderCard() {
     const p = S.profile;
     q('#ccName').textContent = p.name;
@@ -5023,29 +5108,36 @@ observeReveal();
   }
 
   /* ---------- Dynamic QR (rotates every 30 s) ----------
-     Encodes a REAL URL: VERIFY_URL + '#' + <time>-<token>-<services>-<skills>-<frozen>-<last4>-<nameHex>.
-     Scanning it with any phone camera opens the demo "Verified Citizen Dossier" page.
-     Only letters, digits and hyphens are used in the hash because the artifact viewer passes only plain #names. */
-  const VERIFY_URL = 'https://kunduakash5555-dotcom.github.io/4S_BHARAT_2026/verify.html';
+     Opens verify.html next to this page. Everything after '#' stays in the phone's browser:
+     v3.<time>.<token>.<services>.<course mask>.<frozen>.<card digits>.<name>.<dob>.<blood>.<district>.<photo type>.<photo id>.<thumbnail> */
+  const VERIFY_URL = location.protocol.startsWith('http') && !/^(localhost|127\.)/.test(location.hostname)
+    ? new URL('verify.html', location.href).href.split(/[?#]/)[0]
+    : 'https://kunduakash5555-dotcom.github.io/4S_BHARAT_2026/verify.html';
   let left = 30;
+  const b64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   function qrPayload() {
     const p = S.profile, bucket = Math.floor(Date.now() / 30000);
     const tok = (hash((p.no || 'demo') + bucket) % 2176782336).toString(36).padStart(6, '0');
-    const bytes = [...new TextEncoder().encode((p.name || 'Sample Citizen').slice(0, 16))].slice(0, 16);
-    const nameHex = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
-    const last4 = ('0000' + (p.no || '').replace(/\D/g, '')).slice(-4);
-    return VERIFY_URL + '#' + [bucket.toString(36), tok, S.services.length, S.skills.length, S.frozen ? 1 : 0, last4, nameHex].join('-');
+    const mask = S.skills.reduce((m, i) => m | (1 << i), 0);
+    const name = [...(p.name || 'Sample Citizen')].slice(0, 40).join('');
+    return VERIFY_URL + '#' + ['v3', bucket.toString(36), tok, S.services.length, mask, S.frozen ? 1 : 0, (p.no || '').replace(/^4S/, '').replace(/\D/g, ''), b64(name),
+      (p.dob || '').replace(/-/g, ''), b64(p.blood || ''), b64([...(p.dist || '')].slice(0, 30).join('')),
+      photo ? photo.thumb.t : '', photo ? photo.id : '', photo ? photo.thumb.d : ''].join('.');
   }
   function drawQR() {
-    const c = q('#ccQr'), ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     if (typeof qrcode !== 'function') return;
     const qr = qrcode(0, 'L'); qr.addData(qrPayload()); qr.make();
-    const n = qr.getModuleCount(), quiet = 2, cell = Math.floor(c.width / (n + quiet * 2)), off = Math.floor((c.width - cell * n) / 2);
-    ctx.fillStyle = '#0b3d2b';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect(off + x * cell, off + y * cell, cell, cell);
-    c.setAttribute('aria-label', 'Dynamic QR. Scan with a phone camera to open the demo verified citizen dossier.');
+    const n = qr.getModuleCount(), quiet = 4;
+    ['#ccQr', '#ccQrBig'].forEach((sel) => {
+      const c = q(sel), ctx = c.getContext('2d');
+      const cell = Math.floor(c.width / (n + quiet * 2)), off = Math.floor((c.width - cell * n) / 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#000';
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect(off + x * cell, off + y * cell, cell, cell);
+    });
+    q('#ccQr').setAttribute('aria-label', 'Dynamic QR. Scan with a phone camera to open the demo verified citizen dossier.');
   }
+  q('#ccBig').onclick = () => q('#ccQrBox').showModal();
   setInterval(() => { if (document.hidden) return; if (--left <= 0) { left = 30; drawQR(); } q('#ccTimer').textContent = left; }, 1000);
 
   /* ---------- Fingerprint / PIN unlock ---------- */
@@ -5134,7 +5226,7 @@ observeReveal();
   /* ---------- Init ---------- */
   q('#fName').value = S.profile.name === 'Sample Citizen' ? '' : S.profile.name;
   q('#fDob').value = S.profile.dob; q('#fBlood').value = S.profile.blood; q('#fDist').value = S.profile.dist === 'Paschim Bardhaman' ? '' : S.profile.dist;
-  renderCard(); drawQR(); renderServices(); renderSkills(); renderLog();
+  renderCard(); renderPhoto(); drawQR(); renderServices(); renderSkills(); renderLog();
 })();
 
 /* ===== Project Utpal add-on (self-contained; load after main script) ===== */
