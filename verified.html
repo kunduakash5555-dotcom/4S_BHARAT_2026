@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Verified Citizen Dossier (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Phone-first single column: demo banner, identity header, four document cards. */
+:root {
+  --bg: #f4f8f5;
+  --surface: #ffffff;
+  --text: #14231c;
+  --muted: #566860;
+  --line: #d8e5dd;
+  --green: #0d7a50;
+  --green-soft: #e1f4ea;
+  --saffron: #c25e00;
+  --saffron-soft: #fff0dd;
+  --warn-bg: #fff3cd;
+  --warn-text: #5c4300;
+  --font: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1511; --surface: #15251e; --text: #e8f3ed; --muted: #9bb0a4; --line: #25392f;
+    --green: #4fd39b; --green-soft: #14382a; --saffron: #ffb259; --saffron-soft: #3a2a12;
+    --warn-bg: #3b3010; --warn-text: #ffe59a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1511; --surface: #15251e; --text: #e8f3ed; --muted: #9bb0a4; --line: #25392f;
+  --green: #4fd39b; --green-soft: #14382a; --saffron: #ffb259; --saffron-soft: #3a2a12;
+  --warn-bg: #3b3010; --warn-text: #ffe59a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 32px;
+}
+.wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+.demo {
+  background: var(--warn-bg); color: var(--warn-text); border-radius: 0 0 12px 12px;
+  padding: 10px 14px; font-size: .8rem; font-weight: 600; text-align: center; letter-spacing: .02em;
+}
+header.id {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+  display: grid; gap: 12px;
+}
+.verified { display: flex; align-items: center; gap: 10px; color: var(--green); font-weight: 700; }
+.tick {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--bg);
+  display: grid; place-items: center; font-size: 1rem; flex-shrink: 0;
+}
+h1 { font-size: 1.35rem; line-height: 1.25; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .85rem; margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: .85rem; }
+dt { color: var(--muted); }
+dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
+h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 6px 2px 0; font-weight: 600; }
+.doc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; }
+.doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.doc h3 { margin: 0; font-size: 1rem; line-height: 1.3; min-width: 0; }
+.pill { font-size: .7rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; white-space: nowrap; background: var(--green-soft); color: var(--green); }
+.pill.pend { background: var(--saffron-soft); color: var(--saffron); }
+.doc p { margin: 0; color: var(--muted); font-size: .84rem; }
+.rows { display: grid; gap: 4px; font-size: .84rem; margin-top: 4px; }
+.rows div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.rows span:first-child { color: var(--muted); }
+.rows span:last-child { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+.stamp {
+  border: 2px dashed var(--saffron); color: var(--saffron); border-radius: 12px; padding: 10px 14px;
+  text-align: center; font-weight: 700; font-size: .8rem; letter-spacing: .05em;
+}
+.who { display: flex; gap: 14px; align-items: center; }
+.photo { width: 84px; height: 84px; border-radius: 12px; border: 2px solid var(--green); display: grid; place-items: center; font-size: 2.4rem; overflow: hidden; flex-shrink: 0; }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.who > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.note { background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 10px 14px; font-size: .8rem; margin: 0; }
+.paper { position: relative; overflow: hidden; background: #fffdf6; color: #222; border: 6px double #8a8a8a; border-radius: 6px; padding: 16px; font-size: .8rem; }
+.paper::after { content: "SPECIMEN · DEMO ONLY"; position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(-28deg); font-size: clamp(1.3rem, 7vw, 2rem); font-weight: 700; color: rgba(200, 30, 30, .24); white-space: nowrap; pointer-events: none; }
+.paper h3 { margin: 0; text-align: center; font-size: .95rem; text-transform: uppercase; }
+.paper .issuer { margin: 0 0 10px; text-align: center; color: #666; font-size: .72rem; }
+.paper .top { display: flex; justify-content: space-between; gap: 12px; }
+.paper .top > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.paper .photo { width: 62px; height: 74px; border: 1px solid #999; border-radius: 2px; font-size: 1.6rem; }
+.paper table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.paper th, .paper td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; }
+.ccard { background: linear-gradient(135deg, #ff9933 0%, #fff 38%, #fff 62%, #138808 100%); color: #10261a; border-radius: 18px; padding: 16px; display: grid; gap: 12px; }
+.ccard > b { font-size: .85rem; }
+.ccard .who { background: rgba(255,255,255,.7); border-radius: 12px; padding: 12px; }
+.ccard h2 { margin: 0; color: inherit; text-transform: none; letter-spacing: 0; font-size: 1.15rem; line-height: 1.3; }
+.ccard p { margin: 0; font-size: .8rem; }
+footer { color: var(--muted); font-size: .75rem; text-align: center; }
+.courses { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: .84rem; }
+.courses li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.courses b { font-weight: 600; color: var(--green); white-space: nowrap; }
+.courses .todo b { color: var(--saffron); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo">PRESENTATION DEMO · SAMPLE DATA ONLY · NOT A REAL GOVERNMENT RECORD</div>
+
+  <div class="ccard" aria-label="Demo citizen card">
+    <b>BHARAT CITIZEN CARD · DEMO</b>
+    <div class="who">
+      <div class="photo" data-photo>👤</div>
+      <div>
+        <h2 data-name>Sample Citizen</h2>
+        <p>DOB: <span data-f="dob">—</span></p>
+        <p>Blood: <span data-f="blood">—</span> · <span data-f="dist">—</span></p>
+        <p class="mono" data-f="no">4S-****-****-**</p>
+      </div>
+    </div>
+  </div>
+
+  <header class="id">
+    <div class="verified"><span class="tick" aria-hidden="true">✓</span> Citizen verified (demo)</div>
+    <div>
+      <h1 data-name>Sample Citizen</h1>
+      <p class="sub">Bharat Citizen Card · One Nation One Citizen Card prototype</p>
+    </div>
+    <dl>
+      <dt>Card no.</dt><dd class="mono" id="vNo">4S-DEMO-01</dd>
+      <dt>Date of birth</dt><dd id="vDob">—</dd>
+      <dt>Blood group</dt><dd id="vBlood">—</dd>
+      <dt>District</dt><dd id="vDist">Paschim Bardhaman</dd>
+      <dt>Card status</dt><dd id="vStatus">Active</dd>
+      <dt>QR token</dt><dd class="mono" id="vTok">—</dd>
+      <dt>QR issued</dt><dd id="vTime">—</dd>
+    </dl>
+  </header>
+
+  <p class="note" id="vNote" hidden></p>
+
+  <h2>Demo documents (specimens)</h2>
+
+  <section class="paper">
+    <h3>Higher Secondary marksheet</h3>
+    <p class="issuer">Demo Board of School Learning (fictional) · No legal value</p>
+    <div class="top"><div>Name: <b data-name>Sample Citizen</b><br>Date of birth: <span data-f="dob">—</span><br>District: <span data-f="dist">—</span><br>Serial: <span data-f="hsSerial">DEMO-000000</span></div><div class="photo" data-photo>👤</div></div>
+    <table><tr><th>Year of passing</th><td data-f="year">—</td></tr><tr><th>Stream</th><td data-f="stream">—</td></tr><tr><th>English</th><td data-f="m1">—</td></tr><tr><th>Bengali</th><td data-f="m2">—</td></tr><tr><th>Elective</th><td data-f="m3">—</td></tr><tr><th>Aggregate</th><td data-f="agg">—</td></tr></table>
+  </section>
+
+  <section class="paper">
+    <h3>Vocational certificate</h3>
+    <p class="issuer">Demo Skill Training Institute (fictional) · No legal value</p>
+    <div class="top"><div>Name: <b data-name>Sample Citizen</b><br>Date of birth: <span data-f="dob">—</span><br>District: <span data-f="dist">—</span><br>Serial: <span data-f="vcSerial">DEMO-000000</span></div><div class="photo" data-photo>👤</div></div>
+    <table><tr><th>Course</th><td data-f="course">—</td></tr><tr><th>Duration</th><td data-f="dur">—</td></tr><tr><th>Grade</th><td data-f="grade">—</td></tr></table>
+  </section>
+
+  <section class="doc">
+    <div class="doc-head"><h3>Bank and welfare linkage</h3><span class="pill" id="svPill">Linked</span></div>
+    <p>Direct benefit transfer readiness · Sample record</p>
+    <div class="rows">
+      <div><span>Bank account</span><span data-f="bank">Linked · XXXX XXXX 0000</span></div>
+      <div><span>Aadhaar seeding</span><span>Done</span></div>
+      <div><span>Voter ID</span><span>Linked</span></div>
+      <div><span>Services connected</span><span id="vSvc">3 of 10</span></div>
+      <div><span>Ration / LPG / MGNREGA</span><span>Active (sample)</span></div>
+    </div>
+  </section>
+
+  <section class="doc">
+    <div class="doc-head"><h3>Life-skill completion</h3><span class="pill" id="skPill">In progress</span></div>
+    <p>8 life-skill courses · Sample record</p>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="8" id="skBar" aria-valuenow="5"><i id="skFill" style="width:62%"></i></div>
+    <ul class="courses" id="courses"></ul>
+  </section>
+
+  <div class="stamp">DEMO VIEW · Fingerprint and PIN checks happen on the card, not on this page</div>
+  <footer>Seva First Innovation Challenge 2026 · Track B · Integrated 4S Model &amp; Citizen Card prototype. All values on this page are invented for a presentation.</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var COURSES = ['Career Counselling', 'Cooperation & Adaptation', 'Family Planning', 'Lifestyle Education',
+                 'Child Psychology', 'Physical Exercise', 'Daily Life Awareness', 'Environmental Awareness'];
+  // Hash: v3.<time>.<token>.<services>.<course mask>.<frozen>.<card digits>.<name>.<dob>.<blood>.<district>.<photo type>.<photo id>.<thumbnail>
+  var h = location.hash.slice(1).split('.');
+  var scanned = h[0] === 'v3' && h.length === 14;
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function text(part) {
+    try {
+      var bin = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+      return new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); }));
+    } catch (e) { return ''; }
+  }
+  var saved = read('4s:photo'), card = read('cc:v2');
+  var name = '', dob = '', blood = '', dist = '', no = '', photoId = '', thumb = '';
+  var mask = 31, sv = 3;   // default sample: first 5 courses done
+  if (scanned) {
+    sv = parseInt(h[3], 10) || 0;
+    mask = parseInt(h[4], 10) || 0;
+    $('vStatus').textContent = h[5] === '1' ? 'Frozen (demo)' : 'Active';
+    $('vTok').textContent = h[2].toUpperCase().slice(0, 12);
+    var t = parseInt(h[1], 36);
+    if (t) $('vTime').textContent = new Date(t * 30000).toLocaleString('en-IN');
+    no = h[6]; name = text(h[7]); blood = text(h[9]); dist = text(h[10]);
+    dob = h[8].replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
+    photoId = h[12];
+    if ((h[11] === 'w' || h[11] === 'j') && /^[A-Za-z0-9_-]+$/.test(h[13])) {
+      thumb = 'data:image/' + (h[11] === 'w' ? 'webp' : 'jpeg') + ';base64,' + h[13].replace(/-/g, '+').replace(/_/g, '/');
+    }
+  } else {
+    // Same-browser testing: use the card saved by index.html
+    var p = (card && card.profile) || {};
+    name = p.name || ''; dob = p.dob || ''; blood = p.blood || ''; dist = p.dist || '';
+    no = (p.no || '').replace(/^4S/, '').replace(/\D/g, '');
+    photoId = saved ? saved.id : '';
+    if (card) {
+      sv = (card.services || []).length;
+      mask = (card.skills || []).reduce(function (m, i) { return m | (1 << i); }, 0);
+      if (card.frozen) $('vStatus').textContent = 'Frozen (demo)';
+    }
+    $('vTime').textContent = 'Opened without a QR scan';
+  }
+  name = [...(name || 'Sample Citizen')].slice(0, 40).join('');
+  if (dist === 'District') dist = '';
+
+  // Invented results, seeded from the details so each cardholder gets a different but repeatable set
+  var seed = 2166136261;
+  for (var ch of name + '|' + dob + '|' + dist) seed = Math.imul(seed ^ ch.codePointAt(0), 16777619) >>> 0;
+  function pick(salt, n) { var x = Math.imul(seed ^ Math.imul(salt, 2654435761), 2246822519) >>> 0; return ((x ^ (x >>> 15)) >>> 0) % n; }
+  var born = /^\d{4}-\d\d-\d\d$/.test(dob) ? dob.split('-').map(Number) : null;
+  var year = born ? born[0] + 18 : 2019 + pick(1, 6);
+  var now = new Date();
+  var adult = !born || now >= new Date(born[0] + 18, born[1] - 1, born[2]);
+  var passed = adult && year <= now.getFullYear();
+  var marks = [52 + pick(2, 44), 52 + pick(3, 44), 52 + pick(4, 44)];
+  var courses = [['Tailoring and Garment Making', '6 months'], ['Electrician Basics', '12 months'], ['Computer Data Entry', '6 months'],
+                 ['Organic Farming', '4 months'], ['Mobile Phone Repair', '6 months'], ['Home Health Aide', '9 months']];
+  var course = courses[pick(5, courses.length)];
+  var shownDob = born ? dob.split('-').reverse().join('-') : 'Not entered';
+  var none = 'Not yet issued';
+  var fields = {
+    dob: shownDob, dist: dist || 'Not entered', blood: blood || 'Not entered',
+    no: no ? '4S-' + no.slice(0, 4) + '-' + no.slice(4, 8) + '-' + no.slice(8, 10) : '4S-DEMO-01',
+    hsSerial: 'DEMO-HS-' + (100000 + pick(6, 900000)), vcSerial: 'DEMO-VC-' + (100000 + pick(7, 900000)),
+    year: passed ? year : none, stream: passed ? ['Arts', 'Science', 'Commerce'][pick(8, 3)] : none,
+    m1: passed ? marks[0] : '—', m2: passed ? marks[1] : '—', m3: passed ? marks[2] : '—',
+    agg: passed ? Math.round((marks[0] + marks[1] + marks[2]) / 3) + '%' : '—',
+    course: adult ? course[0] : none, dur: adult ? course[1] : '—', grade: adult ? ['A+', 'A', 'B+', 'B'][pick(9, 4)] : '—',
+    bank: 'Linked · XXXX XXXX ' + (1000 + pick(10, 9000))
+  };
+  document.querySelectorAll('[data-f]').forEach(function (el) { el.textContent = fields[el.getAttribute('data-f')]; });
+  $('vDob').textContent = shownDob;
+  $('vBlood').textContent = blood || 'Not entered';
+  $('vDist').textContent = dist || 'Not entered';
+  if (no) $('vNo').textContent = '4S-' + no.slice(0, 4) + '-' + no.slice(4, 8) + '-' + no.slice(8, 10);
+  document.querySelectorAll('[data-name]').forEach(function (el) { el.textContent = name; });
+
+  // Sharp local copy on the same browser, otherwise the small copy carried by the QR
+  var local = saved && saved.id === photoId && /^data:image\/jpeg;base64,/.test(saved.full) ? saved.full : '';
+  var src = local || thumb;
+  function note(text) { $('vNote').textContent = text; $('vNote').hidden = false; }
+  if (src) document.querySelectorAll('[data-photo]').forEach(function (el) {
+    var img = new Image(); img.alt = 'Cardholder photo'; img.src = src; el.replaceChildren(img);
+  });
+  if (photoId && !local) {
+    note(thumb ? 'Opened on another device: the photo is a small, low-resolution copy carried inside the QR code.'
+               : 'A photo was added to this card, but it could not be sent to this device. It stays in the browser that created the card.');
+  }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  // A tab opened directly (not from a QR) follows edits made on the card page in this browser
+  if (!scanned) window.addEventListener('storage', function (e) { if (e.key === 'cc:v2' || e.key === '4s:photo') location.reload(); });
+  var done = 0;
+  $('courses').innerHTML = COURSES.map(function (c, i) {
+    var ok = (mask >> i) & 1; done += ok;
+    return '<li class="' + (ok ? '' : 'todo') + '"><span>' + c.replace(/&/g, '&amp;') + '</span><b>' + (ok ? 'Completed' : 'Pending') + '</b></li>';
+  }).join('');
+  $('skFill').style.width = Math.round(done / 8 * 100) + '%';
+  $('skBar').setAttribute('aria-valuenow', done);
+  if (done >= 8) $('skPill').textContent = 'Completed';
+  $('vSvc').textContent = sv + ' of 10';
+})();
+</script>
+</body>
+</html>
